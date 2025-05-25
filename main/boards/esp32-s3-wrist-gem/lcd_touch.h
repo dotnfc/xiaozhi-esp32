@@ -15,6 +15,9 @@ public:
                   width, height, offset_x, offset_y,
                   mirror_x, mirror_y, swap_xy,
                   fonts) {
+        DisplayLockGuard lock(this);
+        lv_obj_set_style_pad_left(status_bar_, 20, 0);
+        lv_obj_set_style_pad_right(status_bar_, 20, 0);
     }
 
     void InitializeTouch(i2c_master_bus_handle_t i2c_bus);
