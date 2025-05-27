@@ -29,6 +29,7 @@ IdleScreen::IdleScreen() {
     ui_lblDot = NULL;
     ui_lblWeek = NULL;
     ui_imgRobot = NULL;
+    ui_shown = false;
 }
 
 IdleScreen::~IdleScreen() {
@@ -109,7 +110,10 @@ void IdleScreen::ui_scnClock_screen_init(ThemeColors *p_current_theme) {
 
     ui_showScreen(false);
     ui_updateTheme(p_current_theme);
+
+    ui_shown = true;
     ui_update(); // update date & time immediately
+    ui_shown = false;
 }
 
 // theme changed
