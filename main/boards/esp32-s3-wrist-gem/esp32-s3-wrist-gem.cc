@@ -132,9 +132,15 @@ private:
             }
 
             app.ToggleChatState();
-            // if (app.GetDeviceState() == kDeviceStateSpeaking) {
-            //     app.AbortSpeaking(kAbortReasonNone);
-            // }
+        });
+
+
+        boot_button_.OnDoubleClick([this]() {
+            auto& app = Application::GetInstance();
+            ESP_LOGI(TAG, "Btn-DblClick");
+            app.Schedule([this, &app]() {
+                app.SetDeviceState(kDeviceStateIdle);
+            });
         });
     }
 
@@ -175,7 +181,7 @@ private:
                         {
                             .text_font = &font_puhui_20_4,
                             .icon_font = &font_awesome_20_4,
- #if CONFIG_USE_WECHAT_MESSAGE_STYLE
+#if CONFIG_USE_WECHAT_MESSAGE_STYLE
                         .emoji_font = font_emoji_32_init(),
 #else
                         .emoji_font = font_emoji_64_init(),
@@ -183,6 +189,10 @@ private:
                         });
 
         display_->InitializeTouch(i2c_bus_);
+
+#if IDLE_SCREEN_HOOK
+        display_->IdleScrSetupUi();
+#endif // IDLE_SCREEN_HOOK
     }
 
     // 物联网初始化，添加对 AI 可见设备

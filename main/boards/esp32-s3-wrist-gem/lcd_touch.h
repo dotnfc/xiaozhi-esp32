@@ -2,7 +2,7 @@
 
 #include <lvgl.h>
 #include "lcd_display.h"
-
+#include "idle_screen.h"
 
 // SPI LCD 触摸屏
 class SpiLcdDisplayEx : public SpiLcdDisplay {
@@ -21,6 +21,18 @@ public:
     }
 
     void InitializeTouch(i2c_master_bus_handle_t i2c_bus);
+
+    #if IDLE_SCREEN_HOOK
+    virtual void SetTheme(const std::string& theme_name) override;
+    virtual void OnStateChanged() override;
+    virtual void OnClockTimer() override;
+    void IdleScrSetupUi();
+    #endif // IDLE_SCREEN_HOOK
+
+private:
+    #if IDLE_SCREEN_HOOK
+    IdleScreen _lcdScnIdle;
+    #endif // IDLE_SCREEN_HOOK
 };
 
 #endif // _LCD_TOUCH_H

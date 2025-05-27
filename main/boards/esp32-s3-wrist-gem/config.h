@@ -56,5 +56,8 @@
 /**< PMIC */
 #define AXP2101_I2C_ADDR 0x34
 
+/**< use new idle screen of xiaozhi */
+#define IDLE_SCREEN_HOOK            1
+
 #endif // _BOARD_CONFIG_H_
 

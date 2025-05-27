@@ -4,7 +4,7 @@
 #include "esp_lcd_touch_cst816s.h"
 #include "esp_lvgl_port.h"
 #include "esp_lcd_touch.h"
-
+#include "idle_screen.h"
 
 #if DISPLAY_TOUCH_AS_LISTEN_BUTTON
 #include <esp_log.h>
@@ -68,6 +68,46 @@ void SpiLcdDisplayEx::InitializeTouch(i2c_master_bus_handle_t i2c_bus) {
     esp_log_level_set("CST816S", ESP_LOG_NONE);
     esp_log_level_set("i2c.master", ESP_LOG_NONE);
 }
+
+#if IDLE_SCREEN_HOOK
+void SpiLcdDisplayEx::IdleScrSetupUi() {
+    ESP_LOGI(TAG, "IdleScrSetupUi()");
+
+    _lcdScnIdle.ui_scnClock_screen_init(&current_theme_);
+}
+
+void SpiLcdDisplayEx::OnClockTimer() {
+    _lcdScnIdle.ui_update(); // update screen every 1s, called by Application::OnClockTimer()
+}
+
+void SpiLcdDisplayEx::SetTheme(const std::string& theme_name) {
+    LcdDisplay::SetTheme(theme_name);
+
+    _lcdScnIdle.ui_updateTheme(&current_theme_);
+}
+
+void SpiLcdDisplayEx::OnStateChanged() {
+    auto& app = Application::GetInstance();
+    auto device_state = app.GetDeviceState();
+    switch (device_state) {
+        case kDeviceStateIdle:
+            ESP_LOGI(TAG, "hide xiaozhi");
+            if (!lv_obj_has_flag(container_, LV_OBJ_FLAG_HIDDEN)) {
+                lv_obj_add_flag(container_, LV_OBJ_FLAG_HIDDEN);
+            }
+            _lcdScnIdle.ui_showScreen(true);
+            break;
+
+        default:
+            ESP_LOGI(TAG, "show xiaozhi");
+            if (lv_obj_has_flag(container_, LV_OBJ_FLAG_HIDDEN)) {
+                lv_obj_clear_flag(container_, LV_OBJ_FLAG_HIDDEN);
+            }
+            _lcdScnIdle.ui_showScreen(false);
+            break;
+    }
+}
+#endif // IDLE_SCREEN_HOOK
 
 void SimuOnPressDown() {
     if (lcd_touch_status == TOUCH_PRESSED) {

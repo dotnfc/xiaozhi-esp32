@@ -673,6 +673,7 @@ void Application::OnClockTimer() {
                     char time_str[64];
                     strftime(time_str, sizeof(time_str), "%H:%M  ", localtime(&now));
                     Board::GetInstance().GetDisplay()->SetStatus(time_str);
+                    Board::GetInstance().GetDisplay()->OnClockTimer(); // for idle screen
                 });
             }
         }
@@ -875,6 +876,7 @@ void Application::SetDeviceState(DeviceState state) {
     auto& board = Board::GetInstance();
     auto display = board.GetDisplay();
     auto led = board.GetLed();
+    display->OnStateChanged();  // for idle screen
     led->OnStateChanged();
     switch (state) {
         case kDeviceStateUnknown:
