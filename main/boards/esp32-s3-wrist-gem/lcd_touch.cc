@@ -25,10 +25,26 @@ void SpiLcdDisplayEx::InitializeTouch(i2c_master_bus_handle_t i2c_bus) {
 
     ESP_LOGD(TAG, "Install LCD touch driver");
     esp_lcd_panel_io_handle_t tp_io_handle = NULL;
-    esp_lcd_panel_io_i2c_config_t tp_io_config = ESP_LCD_TOUCH_IO_I2C_CST816S_CONFIG();
+    // Inline I2C config: the component ESP_LCD_TOUCH_IO_I2C_CST816S_CONFIG()
+    // macro uses pre-6.0 designated-initializer order, which trips -Werror on
+    // ESP-IDF 6 (esp_lcd_panel_io_i2c_config_t field order changed).
+    esp_lcd_panel_io_i2c_config_t tp_io_config = {
+        .dev_addr = ESP_LCD_TOUCH_IO_I2C_CST816S_ADDRESS,
+        .scl_speed_hz = 100000,
+        .control_phase_bytes = 1,
+        .dc_bit_offset = 0,
+        .lcd_cmd_bits = 8,
+        .lcd_param_bits = 0,
+        .flags = {
+            .dc_low_on_data = 0,
+            .disable_control_phase = 1,
+        },
+    };
 
     // Attach the TOUCH to the I2C bus
-    if (esp_lcd_new_panel_io_i2c_v2(i2c_bus, &tp_io_config, &tp_io_handle) != ESP_OK) {
+    // esp_lcd_new_panel_io_i2c_v2 was removed in ESP-IDF 6; the original
+    // esp_lcd_new_panel_io_i2c now takes the i2c_master_bus_handle_t directly.
+    if (esp_lcd_new_panel_io_i2c(i2c_bus, &tp_io_config, &tp_io_handle) != ESP_OK) {
         ESP_LOGD(TAG, "Failed");
         return;
     }
