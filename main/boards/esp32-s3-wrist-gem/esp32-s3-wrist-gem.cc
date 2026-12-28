@@ -1,5 +1,5 @@
 #include "wifi_board.h"
-#include "audio_codecs/no_audio_codec.h"
+#include "codecs/no_audio_codec.h"
 // #include "audio_codecs/box_audio_codec.h"
 
 #include "display/lcd_display.h"
@@ -8,12 +8,11 @@
 #include "button.h"
 #include "config.h"
 #include "power_save_timer.h"
-#include "iot/thing_manager.h"
 #include "led/single_led.h"
 #include "assets/lang_config.h"
 #include <esp_log.h>
 #include <esp_lcd_panel_vendor.h>
-#include <wifi_station.h>
+#include "wifi_manager.h"
 
 #include <driver/rtc_io.h>
 #include <esp_sleep.h>
@@ -22,13 +21,11 @@
 #include <driver/gpio.h>
 #include <driver/i2c_master.h>
 #include "assets/lang_config.h"
-#include "font_awesome_symbols.h"
 #include "lcd_touch.h"
 
 #define TAG "WRIST-GEM"
 
 LV_FONT_DECLARE(font_puhui_20_4);
-LV_FONT_DECLARE(font_awesome_20_4);
 
 class Pmic : public Axp2101 {
 public:
@@ -127,8 +124,8 @@ private:
     void InitializeButtons() {
         boot_button_.OnClick([this]() {
             auto& app = Application::GetInstance();
-            if (app.GetDeviceState() == kDeviceStateStarting && !WifiStation::GetInstance().IsConnected()) {
-                ResetWifiConfiguration();
+            if (app.GetDeviceState() == kDeviceStateStarting && !WifiManager::GetInstance().IsConnected()) {
+                EnterWifiConfigMode();
             }
 
             app.ToggleChatState();
@@ -174,19 +171,10 @@ private:
         ESP_ERROR_CHECK(esp_lcd_panel_invert_color(panel, true));
 
         display_ = new SpiLcdDisplayEx(panel_io, panel,
-                        DISPLAY_WIDTH, DISPLAY_HEIGHT, 
-                        DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, 
-                        DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, 
-                        DISPLAY_SWAP_XY,
-                        {
-                            .text_font = &font_puhui_20_4,
-                            .icon_font = &font_awesome_20_4,
-#if CONFIG_USE_WECHAT_MESSAGE_STYLE
-                        .emoji_font = font_emoji_32_init(),
-#else
-                        .emoji_font = font_emoji_64_init(),
-#endif
-                        });
+                DISPLAY_WIDTH, DISPLAY_HEIGHT,
+                DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y,
+                DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y,
+                DISPLAY_SWAP_XY);
 
         display_->InitializeTouch(i2c_bus_);
 
@@ -195,14 +183,6 @@ private:
 #endif // IDLE_SCREEN_HOOK
     }
 
-    // 物联网初始化，添加对 AI 可见设备
-    void InitializeIot() {
-        auto& thing_manager = iot::ThingManager::GetInstance();
-        thing_manager.AddThing(iot::CreateThing("Speaker"));    // 音量
-        thing_manager.AddThing(iot::CreateThing("Lamp"));       // 灯光
-        thing_manager.AddThing(iot::CreateThing("Screen"));  // 背光
-        thing_manager.AddThing(iot::CreateThing("Battery"));
-    }
 
 public:
     WristGemBoard() : 
@@ -216,7 +196,6 @@ public:
         InitializeSpi();
         InitializeButtons();
         InitializeTouchDisplay();
-        InitializeIot();
         InitializePowerSaveTimer();
         GetBacklight()->RestoreBrightness();
     }

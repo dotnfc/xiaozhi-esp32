@@ -73,17 +73,17 @@ void SpiLcdDisplayEx::InitializeTouch(i2c_master_bus_handle_t i2c_bus) {
 void SpiLcdDisplayEx::IdleScrSetupUi() {
     ESP_LOGI(TAG, "IdleScrSetupUi()");
 
-    _lcdScnIdle.ui_scnClock_screen_init(&current_theme_);
+    _lcdScnIdle.ui_scnClock_screen_init(&idle_theme_);
 }
 
 void SpiLcdDisplayEx::OnClockTimer() {
     _lcdScnIdle.ui_update(); // update screen every 1s, called by Application::OnClockTimer()
 }
 
-void SpiLcdDisplayEx::SetTheme(const std::string& theme_name) {
-    LcdDisplay::SetTheme(theme_name);
+void SpiLcdDisplayEx::SetTheme(Theme* theme) {
+    LcdDisplay::SetTheme(theme);
 
-    _lcdScnIdle.ui_updateTheme(&current_theme_);
+    _lcdScnIdle.ui_updateTheme(&idle_theme_);
 }
 
 void SpiLcdDisplayEx::OnStateChanged() {

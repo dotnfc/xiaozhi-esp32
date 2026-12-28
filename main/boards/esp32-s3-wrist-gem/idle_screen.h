@@ -16,6 +16,19 @@
 #include "config.h"
 #if IDLE_SCREEN_HOOK
 
+// Idle screen's own theme colors (new framework Theme class carries no colors)
+struct ThemeColors {
+    lv_color_t background;
+    lv_color_t text;
+    lv_color_t chat_background;
+    lv_color_t user_bubble;
+    lv_color_t assistant_bubble;
+    lv_color_t system_bubble;
+    lv_color_t system_text;
+    lv_color_t border;
+    lv_color_t low_battery;
+};
+
 class IdleScreen
 {
 public:
