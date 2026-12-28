@@ -6,7 +6,7 @@
 
 #if IDLE_SCREEN_HOOK
 
-LV_FONT_DECLARE(font_puhui_20_4);
+LV_FONT_DECLARE(font_noto_sans_basic_20_4);
 LV_FONT_DECLARE(ui_font_font48Seg);
 LV_IMG_DECLARE(ui_img_xiaozhi_48_png);    // assets/xiaozhi_48.png
 
@@ -71,7 +71,7 @@ void IdleScreen::ui_scnClock_screen_init(ThemeColors *p_current_theme) {
     lv_obj_set_y(ui_lblDate, -6);
     lv_obj_set_align(ui_lblDate, LV_ALIGN_TOP_MID);
     lv_label_set_text(ui_lblDate, "2025/05/23");
-    lv_obj_set_style_text_font(ui_lblDate, &font_puhui_20_4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_lblDate, &font_noto_sans_basic_20_4, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_text_color(ui_lblDate, p_current_theme->text, 0);
 
     ui_lblTime = lv_label_create(ui_grpDateTime);
@@ -95,7 +95,7 @@ void IdleScreen::ui_scnClock_screen_init(ThemeColors *p_current_theme) {
     lv_obj_set_height(ui_lblWeek, LV_SIZE_CONTENT);    /// 1
     lv_obj_set_align(ui_lblWeek, LV_ALIGN_BOTTOM_MID);
     lv_label_set_text(ui_lblWeek, "Monday");
-    lv_obj_set_style_text_font(ui_lblWeek, &font_puhui_20_4, LV_PART_MAIN | LV_STATE_DEFAULT);
+    lv_obj_set_style_text_font(ui_lblWeek, &font_noto_sans_basic_20_4, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_lblWeek, p_current_theme->background, 0);
 
     ui_imgRobot = lv_image_create(ui_ctnIdle);

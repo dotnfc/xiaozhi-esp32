@@ -25,7 +25,7 @@
 
 #define TAG "WRIST-GEM"
 
-LV_FONT_DECLARE(font_puhui_20_4);
+LV_FONT_DECLARE(font_noto_sans_basic_20_4);
 
 class Pmic : public Axp2101 {
 public:
