@@ -8,9 +8,6 @@
 
 #if DISPLAY_TOUCH_AS_LISTEN_BUTTON
 #include <esp_log.h>
-#include <esp_err.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 
 #define TOUCH_PRESSED           LV_INDEV_STATE_PRESSED
 #define TOUCH_RELEASED          LV_INDEV_STATE_RELEASED
@@ -69,30 +66,8 @@ void SpiLcdDisplayEx::InitializeTouch(i2c_master_bus_handle_t i2c_bus) {
     };
 
     ESP_LOGI(TAG, "Initialize touch controller");
-    // The CST816S shares the I2C bus with the AXP2101 PMIC and can intermittently
-    // fail its first I2C transaction this early in boot (the touch IC is still
-    // powering up / the shared bus is still settling right after PMIC init). A
-    // single failed attempt used to leave touch permanently dead for the whole
-    // session, which silently killed the tap-screen-to-toggle-chat feature.
-    // The component frees its own struct on failure and leaves the panel IO handle
-    // untouched, so retrying on the same handle is safe. Add a short settle delay
-    // plus a few retries; log failures loudly so this is no longer silent.
-    vTaskDelay(pdMS_TO_TICKS(60));  // let the touch IC / I2C bus settle after PMIC init
-    esp_err_t tp_err = ESP_FAIL;
-    constexpr int kTouchInitAttempts = 6;
-    for (int attempt = 1; attempt <= kTouchInitAttempts; attempt++) {
-        tp_err = esp_lcd_touch_new_i2c_cst816s(tp_io_handle, &tp_cfg, &touch_handle);
-        if (tp_err == ESP_OK) {
-            ESP_LOGI(TAG, "Touch controller ready (attempt %d/%d)", attempt, kTouchInitAttempts);
-            break;
-        }
-        ESP_LOGW(TAG, "Touch init attempt %d/%d failed (%s), retrying in 120ms",
-                 attempt, kTouchInitAttempts, esp_err_to_name(tp_err));
-        vTaskDelay(pdMS_TO_TICKS(120));
-    }
-    if (tp_err != ESP_OK) {
-        ESP_LOGE(TAG, "Touch controller init failed after %d attempts - screen tap disabled",
-                 kTouchInitAttempts);
+    if (esp_lcd_touch_new_i2c_cst816s(tp_io_handle, &tp_cfg, &touch_handle) != ESP_OK) {
+        ESP_LOGD(TAG, "Failed");
         return;
     }
     
