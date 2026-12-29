@@ -118,8 +118,9 @@ void SpiLcdDisplayEx::OnStateChanged() {
     // idle screen, lv_anim_start/lv_anim_del for the colon-blink and robot-bob
     // animations), so it MUST be serialized against the LVGL render task under the
     // port lock. An unguarded lv_anim_del() racing lv_timer_handler()'s animation-list
-    // walk can corrupt the list and hang the render task — a permanent freeze, because
-    // the task watchdog is configured to log only (CONFIG_ESP_TASK_WDT_PANIC is unset).
+    // walk can corrupt the list and hang the render task. CONFIG_ESP_TASK_WDT_PANIC=y
+    // (see config.json) makes the watchdog reboot the device instead of leaving it
+    // frozen forever, but serialization is still required to avoid the hang itself.
     if (!Lock(1000)) {
         ESP_LOGW(TAG, "OnStateChanged: display lock timeout, skipping UI update");
         return;

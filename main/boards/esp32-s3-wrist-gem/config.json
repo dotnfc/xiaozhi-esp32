@@ -4,7 +4,9 @@
     "builds": [
         {
             "name": "esp32-s3-wrist-gem",
-            "sdkconfig_append": []
+            "sdkconfig_append": [
+                "CONFIG_ESP_TASK_WDT_PANIC=y"
+            ]
         }
     ]
 }
