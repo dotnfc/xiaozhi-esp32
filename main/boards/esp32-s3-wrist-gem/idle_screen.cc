@@ -157,20 +157,6 @@ void IdleScreen::ui_update() {
         return;
     }
 
-    // TEMP DEBUG (robot bob-drift verification): log the robot's y for the first
-    // ~8 seconds. Stable ystyle in [100,110] / y1 in [216,226] == fix works;
-    // growing values == still drifting. Remove after confirming.
-    static int s_robot_dbg = 0;
-    if (ui_imgRobot != nullptr && s_robot_dbg < 8) {
-        s_robot_dbg++;
-        ESP_LOGI(TAG, "ROBOTDBG[%d] ystyle=%d y1=%d y2=%d hidden=%d",
-                 s_robot_dbg,
-                 (int)lv_obj_get_y_aligned(ui_imgRobot),
-                 (int)lv_obj_get_y1(ui_imgRobot),
-                 (int)lv_obj_get_y2(ui_imgRobot),
-                 (int)lv_obj_has_flag(ui_imgRobot, LV_OBJ_FLAG_HIDDEN));
-    }
-
     // "2025/05/23"
     strftime(time_str, sizeof(time_str), "%Y/%m/%d", local_time);
     lv_label_set_text(ui_lblDate, time_str);
