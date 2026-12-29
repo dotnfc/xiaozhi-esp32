@@ -6,7 +6,8 @@
             "name": "esp32-s3-wrist-gem",
             "sdkconfig_append": [
                 "CONFIG_ESP_TASK_WDT_PANIC=y",
-                "CONFIG_ESP_LCD_TOUCH_CST816S_DISABLE_READ_ID=y"
+                "CONFIG_ESP_LCD_TOUCH_CST816S_DISABLE_READ_ID=y",
+                "CONFIG_OTA_URL=\"https://www.dotnfc.cn:8443/xiaozhi/ota/\""
             ]
         }
     ]
