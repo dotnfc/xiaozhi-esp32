@@ -131,6 +131,14 @@ void SpiLcdDisplayEx::OnStateChanged() {
             if (!lv_obj_has_flag(container_, LV_OBJ_FLAG_HIDDEN)) {
                 lv_obj_add_flag(container_, LV_OBJ_FLAG_HIDDEN);
             }
+            // emoji_box_ (assistant robot symbol, screen-centered) is a screen-level
+            // sibling of container_, created by SetupUI() AFTER the idle screen, so
+            // it draws ON TOP of the idle clock. Hiding container_ alone is not enough
+            // — the robot would still sit over the big time label. Hide it too while
+            // idle; SetEmotion()/ShowEmotion() re-shows it during chat.
+            if (emoji_box_ != nullptr && !lv_obj_has_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN)) {
+                lv_obj_add_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
+            }
             _lcdScnIdle.ui_showScreen(true);
             break;
 
@@ -138,6 +146,9 @@ void SpiLcdDisplayEx::OnStateChanged() {
             ESP_LOGI(TAG, "show xiaozhi");
             if (lv_obj_has_flag(container_, LV_OBJ_FLAG_HIDDEN)) {
                 lv_obj_clear_flag(container_, LV_OBJ_FLAG_HIDDEN);
+            }
+            if (emoji_box_ != nullptr && lv_obj_has_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN)) {
+                lv_obj_remove_flag(emoji_box_, LV_OBJ_FLAG_HIDDEN);
             }
             _lcdScnIdle.ui_showScreen(false);
             break;

@@ -97,6 +97,9 @@ void IdleScreen::ui_scnClock_screen_init(ThemeColors *p_current_theme) {
     lv_label_set_text(ui_lblWeek, "Monday");
     lv_obj_set_style_text_font(ui_lblWeek, &font_noto_sans_basic_20_4, LV_PART_MAIN | LV_STATE_DEFAULT);
     lv_obj_set_style_bg_color(ui_lblWeek, p_current_theme->background, 0);
+    // Removed from the idle clock per user request: the "星期X" label was
+    // clipped by the 132px-wide date/time group and showed a stray glyph.
+    lv_obj_add_flag(ui_lblWeek, LV_OBJ_FLAG_HIDDEN);
 
     ui_imgRobot = lv_image_create(ui_ctnIdle);
     lv_image_set_src(ui_imgRobot, &ui_img_xiaozhi_48_png);
@@ -107,6 +110,12 @@ void IdleScreen::ui_scnClock_screen_init(ThemeColors *p_current_theme) {
     lv_obj_set_align(ui_imgRobot, LV_ALIGN_CENTER);
     lv_obj_add_flag(ui_imgRobot, LV_OBJ_FLAG_ADV_HITTEST);     /// Flags
     lv_obj_remove_flag(ui_imgRobot, LV_OBJ_FLAG_SCROLLABLE);      /// Flags
+    // Hidden on the idle clock screen: it sits right on top of the big 48px
+    // time label. During chat the main screen shows the assistant emoji
+    // (SetEmotion -> emoji_image_/emoji_label_), so this static copy is not
+    // needed anywhere. Created but kept hidden; the bob animation is skipped
+    // while hidden (see ui_showScreen).
+    lv_obj_add_flag(ui_imgRobot, LV_OBJ_FLAG_HIDDEN);
 
     ui_showScreen(false);
     ui_updateTheme(p_current_theme);
@@ -194,8 +203,12 @@ void IdleScreen::ui_showScreen(bool showIt) {
         ui_anim[0] = dots_Animation(ui_lblDot, 0);
         ui_anim[0]->var = ui_anim[0];
 
-        ui_anim[1] = robot_Animation(ui_imgRobot, 0);
-        ui_anim[1]->var = ui_anim[1];
+        // The robot image is kept hidden on the idle screen (it overlapped the
+        // big clock); do not start its bob animation for a hidden object.
+        if (!lv_obj_has_flag(ui_imgRobot, LV_OBJ_FLAG_HIDDEN)) {
+            ui_anim[1] = robot_Animation(ui_imgRobot, 0);
+            ui_anim[1]->var = ui_anim[1];
+        }
     }
     else {
         ESP_LOGD(TAG, "-> hide");
