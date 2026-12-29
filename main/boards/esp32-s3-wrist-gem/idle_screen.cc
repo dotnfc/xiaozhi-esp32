@@ -157,6 +157,20 @@ void IdleScreen::ui_update() {
         return;
     }
 
+    // TEMP DEBUG (robot bob-drift verification): log the robot's y for the first
+    // ~8 seconds. Stable ystyle in [100,110] / y1 in [216,226] == fix works;
+    // growing values == still drifting. Remove after confirming.
+    static int s_robot_dbg = 0;
+    if (ui_imgRobot != nullptr && s_robot_dbg < 8) {
+        s_robot_dbg++;
+        ESP_LOGI(TAG, "ROBOTDBG[%d] ystyle=%d y1=%d y2=%d hidden=%d",
+                 s_robot_dbg,
+                 (int)lv_obj_get_y_aligned(ui_imgRobot),
+                 (int)lv_obj_get_y1(ui_imgRobot),
+                 (int)lv_obj_get_y2(ui_imgRobot),
+                 (int)lv_obj_has_flag(ui_imgRobot, LV_OBJ_FLAG_HIDDEN));
+    }
+
     // "2025/05/23"
     strftime(time_str, sizeof(time_str), "%Y/%m/%d", local_time);
     lv_label_set_text(ui_lblDate, time_str);
@@ -263,7 +277,14 @@ lv_anim_t * IdleScreen::robot_Animation(lv_obj_t * TargetObject, int delay)
     lv_anim_set_time(&PropertyAnimation_0, 1000);
     lv_anim_set_user_data(&PropertyAnimation_0, PropertyAnimation_0_user_data);
     lv_anim_set_custom_exec_cb(&PropertyAnimation_0, _ui_anim_callback_set_y);
-    lv_anim_set_values(&PropertyAnimation_0, 0, -10);
+    // Absolute Y-offsets: rest position = 110 (set at creation), bob up 10px to 100.
+    // The previous SquareLine "relative" pattern (values 0/-10 + get_value_cb) was
+    // broken for an INFINITE + playback animation: lv_anim resets start_cb_called on
+    // every repeat, so each half-cycle re-added the object's *current* y to start/end
+    // while exec_cb had already written the animated value back. That compounded
+    // (110 -> 200 -> 410 -> ...), drifting the robot off the bottom of the 280px screen
+    // after ~1s. Using fixed absolute values removes the re-accumulation entirely.
+    lv_anim_set_values(&PropertyAnimation_0, 110, 100);
     lv_anim_set_path_cb(&PropertyAnimation_0, lv_anim_path_overshoot);
     lv_anim_set_delay(&PropertyAnimation_0, delay + 0);
     lv_anim_set_deleted_cb(&PropertyAnimation_0, _ui_anim_callback_free_user_data);
@@ -272,7 +293,6 @@ lv_anim_t * IdleScreen::robot_Animation(lv_obj_t * TargetObject, int delay)
     lv_anim_set_repeat_count(&PropertyAnimation_0, LV_ANIM_REPEAT_INFINITE);
     lv_anim_set_repeat_delay(&PropertyAnimation_0, 0);
     lv_anim_set_early_apply(&PropertyAnimation_0, false);
-    lv_anim_set_get_value_cb(&PropertyAnimation_0, &_ui_anim_callback_get_y);
     out_anim = lv_anim_start(&PropertyAnimation_0);
 
     return out_anim;
