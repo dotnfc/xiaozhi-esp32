@@ -93,7 +93,15 @@ void SpiLcdDisplayEx::IdleScrSetupUi() {
 }
 
 void SpiLcdDisplayEx::OnClockTimer() {
-    _lcdScnIdle.ui_update(); // update screen every 1s, called by Application::OnClockTimer()
+    // ui_update() mutates LVGL labels (date/time/weekday). The LVGL render task
+    // runs concurrently (and two infinite animations are active on this screen),
+    // so every LVGL call must be serialized under the port lock. Short timeout:
+    // if the render task is mid-frame, skip this tick — the clock display is
+    // minute-granular, so a skipped tick is harmless.
+    if (Lock(50)) {
+        _lcdScnIdle.ui_update(); // update screen every 1s, called by Application::OnClockTimer()
+        Unlock();
+    }
 }
 
 void SpiLcdDisplayEx::SetTheme(Theme* theme) {
@@ -105,6 +113,17 @@ void SpiLcdDisplayEx::SetTheme(Theme* theme) {
 void SpiLcdDisplayEx::OnStateChanged() {
     auto& app = Application::GetInstance();
     auto device_state = app.GetDeviceState();
+    // This is invoked from whatever task triggers a device-state change. Everything
+    // below mutates the LVGL object tree and the animation list (show/hide of the
+    // idle screen, lv_anim_start/lv_anim_del for the colon-blink and robot-bob
+    // animations), so it MUST be serialized against the LVGL render task under the
+    // port lock. An unguarded lv_anim_del() racing lv_timer_handler()'s animation-list
+    // walk can corrupt the list and hang the render task — a permanent freeze, because
+    // the task watchdog is configured to log only (CONFIG_ESP_TASK_WDT_PANIC is unset).
+    if (!Lock(1000)) {
+        ESP_LOGW(TAG, "OnStateChanged: display lock timeout, skipping UI update");
+        return;
+    }
     switch (device_state) {
         case kDeviceStateIdle:
             ESP_LOGI(TAG, "hide xiaozhi");
@@ -122,6 +141,7 @@ void SpiLcdDisplayEx::OnStateChanged() {
             _lcdScnIdle.ui_showScreen(false);
             break;
     }
+    Unlock();
 }
 #endif // IDLE_SCREEN_HOOK
 

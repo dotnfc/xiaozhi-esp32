@@ -224,13 +224,15 @@ public:
     }
 
     virtual bool GetBatteryLevel(int &level, bool& charging, bool& discharging) override {
-        static bool last_discharging = false;
         charging = pmic_->IsCharging();
         discharging = pmic_->IsDischarging();
-        if (discharging != last_discharging) {
-            power_save_timer_->SetEnabled(discharging);
-            last_discharging = discharging;
-        }
+        // Power save must only run while on battery. Call SetEnabled unconditionally
+        // (it is idempotent): the previous transition-based logic kept a static that
+        // defaulted to false, so a board that booted *while charging* never disabled
+        // the timer (discharging == last_discharging == false). It would then dim the
+        // screen and, after the shutdown deadline, PMIC-power-off the device even
+        // though it was plugged into a charger.
+        power_save_timer_->SetEnabled(discharging && !charging);
 
         level = pmic_->GetBatteryLevel();
         return true;
