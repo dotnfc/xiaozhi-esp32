@@ -8,11 +8,45 @@
 
 #if DISPLAY_TOUCH_AS_LISTEN_BUTTON
 #include <esp_log.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+#include <driver/gpio.h>
+#include <driver/i2c_master.h>
 
 #define TOUCH_PRESSED           LV_INDEV_STATE_PRESSED
 #define TOUCH_RELEASED          LV_INDEV_STATE_RELEASED
 
 static const char *TAG = "TOUCH";
+
+// ---- TEMP DIAGNOSTIC: I2C bus scan when CST816S init fails ----
+// Runs in a background task (never blocks boot). Probes 0x03..0x77 twice
+// (t+3s and t+63s) to see whether AXP2101 (0x34) ACKs (bus health) and
+// whether CST816S (0x15) ever appears. Remove after diagnosis.
+#define I2C_SCAN_DIAGNOSTIC 1
+
+static void i2c_scan_task(void *arg)
+{
+    i2c_master_bus_handle_t bus = (i2c_master_bus_handle_t)arg;
+    ESP_LOGW(TAG, "I2C line state: SDA(GPIO%d)=%d SCL(GPIO%d)=%d (expect 1=idle-high)",
+             BOARD_SDA_PIN, gpio_get_level(BOARD_SDA_PIN),
+             BOARD_SCL_PIN, gpio_get_level(BOARD_SCL_PIN));
+    for (int round = 0; round < 2; round++) {
+        if (round > 0) {
+            vTaskDelay(pdMS_TO_TICKS(60000));
+        }
+        ESP_LOGW(TAG, "I2C scan round %d: probing 0x03..0x77 ...", round + 1);
+        int ack_count = 0;
+        for (uint16_t addr = 0x03; addr <= 0x77; addr++) {
+            if (i2c_master_probe(bus, addr, 20) == ESP_OK) {
+                ESP_LOGW(TAG, "I2C scan: ACK at 0x%02X", addr);
+                ack_count++;
+            }
+        }
+        ESP_LOGW(TAG, "I2C scan round %d done: %d device(s) ACK", round + 1, ack_count);
+    }
+    vTaskDelete(NULL);
+}
+// ---- end TEMP DIAGNOSTIC ----
 static esp_lcd_touch_handle_t touch_handle;
 static lv_indev_t *lvgl_touch_indev = NULL;
 static int8_t lcd_touch_status;
@@ -67,7 +101,12 @@ void SpiLcdDisplayEx::InitializeTouch(i2c_master_bus_handle_t i2c_bus) {
 
     ESP_LOGI(TAG, "Initialize touch controller");
     if (esp_lcd_touch_new_i2c_cst816s(tp_io_handle, &tp_cfg, &touch_handle) != ESP_OK) {
-        ESP_LOGD(TAG, "Failed");
+        ESP_LOGE(TAG, "CST816S init failed");
+#if I2C_SCAN_DIAGNOSTIC
+        if (xTaskCreate(i2c_scan_task, "i2c_scan", 4096, i2c_bus, 3, NULL) != pdPASS) {
+            ESP_LOGE(TAG, "I2C scan task spawn failed");
+        }
+#endif
         return;
     }
     
